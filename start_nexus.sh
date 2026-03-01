@@ -29,13 +29,14 @@ fi
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "🌐  Starting Ngrok tunnel..."
-echo "    Share the HTTPS URL below with"  
+echo "🌐  Starting Localtunnel..."
+echo "    Share the HTTPS URL below with"
 echo "    the officer's device"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
-echo "⚠️  NOTE: First time setup requires Ngrok authtoken"
-echo "    Get your token: https://dashboard.ngrok.com/get-started/your-authtoken"
-echo "    Then run: ngrok config add-authtoken YOUR_TOKEN"
+echo "🔗 YOUR DEMO URL:"
+echo "   https://nexus-police.loca.lt"
 echo ""
-ngrok http 5001
+echo "⚠️  First visit: Click 'Click to Continue'"
+echo ""
+lt --port 5001 --subdomain nexus-police

@@ -138,10 +138,11 @@
         }
         .hit-card img {
             width: 100%;
-            max-height: 150px;
-            object-fit: cover;
+            max-height: none;
+            object-fit: contain;
             display: block;
             border-bottom: 2px solid #ff2244;
+            background: #000;
         }
         .hit-card .card-body { padding: 10px; }
         .hit-card .station-name { color: #fff; font-weight: bold; font-size: 13px; }
@@ -428,8 +429,8 @@
             <div id="chat-suggestions">
                 <div class="chip" onclick="askQuestion('Where was the vehicle first spotted?')">First spotted?</div>
                 <div class="chip" onclick="askQuestion('How many stations detected the target?')">How many hits?</div>
-                <div class="chip" onclick="askQuestion('What was the vehicle\\'s last known location?')">Last location?</div>
-                <div class="chip" onclick="askQuestion('Summarize the suspect\\'s route')">Route summary</div>
+                <div class="chip" onclick='askQuestion("What was the vehicle last known location")'>Last location?</div>
+                <div class="chip" onclick='askQuestion("Summarize the suspect route")'>Route summary</div>
             </div>
             <div id="chat-input-row">
                 <input type="text" id="chat-input" placeholder="Ask about target movements..." />
