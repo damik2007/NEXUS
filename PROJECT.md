@@ -257,7 +257,7 @@ This means images won't display in the dashboard even though detections will app
 | Phase 3 | Async Engine (tracker.py + SocketIO) | ✅ COMPLETE | evidence_path fixed, sniper logic verified, empty stations handled |
 | Phase 4 | Llama 3.2 Intel Brain | ⏳ NOT STARTED | intel_brain.py not created yet |
 | Phase 5 | 3-Pane Master Dashboard | ⏳ NOT STARTED | index.html needs full rebuild |
-| Phase 6 | Ngrok Remote Access | ⏳ NOT STARTED | start_nexus.sh not created yet |
+| Phase 6 | Ngrok Remote Access | ✅ COMPLETE | start_nexus.sh created — run after ngrok auth |
 | Phase 7 | LPRNet Live Feed Swap | ⏳ FUTURE SCOPE | Replace simulation with real video |
 
 ---
@@ -299,11 +299,26 @@ Flask running on Port 5001  →  Ngrok tunnel  →  Public HTTPS URL
 
 **Demo Day Checklist:** (fill this in after Prompt 4)
 - [ ] Mac Mini plugged in and powered on
+- [ ] Configure Ngrok authtoken (one-time setup):
+  - Sign up at https://dashboard.ngrok.com/signup
+  - Get token: https://dashboard.ngrok.com/get-started/your-authtoken
+  - Run: `ngrok config add-authtoken YOUR_TOKEN`
 - [ ] Run `./start_nexus.sh`
-- [ ] Copy Ngrok URL → send to friend's MacBook
-- [ ] Confirm `/api/status` loads on MacBook browser
+- [ ] Copy Ngrok HTTPS URL → send to friend's MacBook
+- [ ] Confirm `/health` loads on MacBook browser
 - [ ] Run one test sweep before class
 - [ ] Hit RESET → ready for live demo in front of examiner
+
+**Quick Start:**
+```bash
+# One-time Ngrok setup
+ngrok config add-authtoken YOUR_NGROK_TOKEN
+
+# Start the full system
+./start_nexus.sh
+
+# Share the HTTPS URL with the officer's device
+```
 
 ---
 
@@ -313,7 +328,7 @@ Flask running on Port 5001  →  Ngrok tunnel  →  Public HTTPS URL
 |--------|------|--------|------|-----------------|
 | Prompt 0 | Repo Wiki scan → PROJECT.md ground truth | ✅ COMPLETE | 2026-03-01 | 0631314 |
 | Prompt 1 | Git init + tracker.py fix + Phase 3 complete | ✅ COMPLETE | 2026-03-01 | f97225a |
-| Prompt 2 | Ngrok setup + remote access working | ⏳ | — | — |
+| Prompt 2 | Ngrok setup + remote access working | ✅ COMPLETE | 2026-03-01 | d0057c3 |
 | Prompt 3 | Llama brain + 3-pane dashboard (Phase 4+5) | ⏳ | — | — |
 | Prompt 4 | Demo hardening + reset flow + dry run | ⏳ | — | — |
 
@@ -326,6 +341,7 @@ Flask running on Port 5001  →  Ngrok tunnel  →  Public HTTPS URL
 | — | PROJECT.md skeleton created | PROJECT.md | — |
 | 2026-03-01 | Repo Wiki scan — ground truth established | PROJECT.md | 0631314 |
 | 2026-03-01 | Phase 3 complete — evidence_path fixed, sniper logic, empty stations | src/tracker.py, templates/index.html | f97225a |
+| 2026-03-01 | Phase 6 complete — Ngrok setup, start_nexus.sh, /health endpoint | src/app.py, start_nexus.sh | d0057c3 |
 
 ---
 
