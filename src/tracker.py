@@ -12,8 +12,11 @@ def run_lprnet_inference(image_path, target_plate):
     Simulate AI Inference using LPRNet.
     Reads the image and returns True if it matches the target_plate.
     """
-    img = cv2.imread(str(image_path))
-    if img is None:
+    try:
+        img = cv2.imread(str(image_path))
+        if img is None:
+            return False
+    except Exception:
         return False
         
     # Simulate finding the actual target car based on filename
@@ -49,12 +52,16 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
         if not station_folder.is_dir():
             continue
             
+        hit_found = False
+        iso_timestamp = datetime.now().isoformat()
+        
         for img_file in sorted(station_folder.iterdir()):
             if img_file.is_file() and img_file.suffix.lower() in ['.jpg', '.jpeg', '.png']:
                 
                 # Run the inference
                 if run_lprnet_inference(img_file, target_plate):
                     # Sniper Rule: Match found, log it and break!
+                    hit_found = True
                     
                     # Create timestamped filename
                     timestamp_str = datetime.now().strftime('%Y%m%d_%H%M%S')
@@ -62,7 +69,11 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                     evidence_path = evidence_dir / new_filename
                     
                     # Copy to evidence folder
-                    shutil.copy2(img_file, evidence_path)
+                    try:
+                        shutil.copy2(img_file, evidence_path)
+                    except Exception as e:
+                        print(f"[NEXUS] Error copying evidence: {e}")
+                        continue
                     
                     # Format web path
                     web_evidence_path = f"/evidence/{new_filename}"
@@ -76,29 +87,44 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                         "corrected_plate": target_plate,
                         "location": station_folder.name,
                         "confidence": 0.98,
-                        "image_path": web_evidence_path
+                        "evidence_path": web_evidence_path
                     }
                     
                     # Log to database
-                    log_detection(
-                        db_path=db_path,
-                        detected_plate=target_plate,
-                        location=station_folder.name,
-                        corrected_plate=target_plate,
-                        image_path=web_evidence_path,
-                        confidence=0.98,
-                        timestamp=iso_timestamp
-                    )
+                    try:
+                        log_detection(
+                            db_path=db_path,
+                            detected_plate=target_plate,
+                            location=station_folder.name,
+                            corrected_plate=target_plate,
+                            image_path=web_evidence_path,
+                            confidence=0.98,
+                            timestamp=iso_timestamp
+                        )
+                    except Exception as e:
+                        print(f"[NEXUS] Error logging detection: {e}")
                     
                     detections.append(hit)
                     
                     # Emit socket event
                     if socketio:
                         socketio.emit('new_detection', hit)
+                        print(f"[NEXUS] HIT: {station_folder.name} — evidence_path set")
                         
                     # CRITICAL: Sniper Rule - Max one hit per station, break the inner loop
                     break
                     
+        # If no hit found in this station, emit a miss event
+        if not hit_found:
+            miss = {
+                "timestamp": iso_timestamp,
+                "location": station_folder.name,
+                "reason": "NO SIGNAL — No footage available"
+            }
+            if socketio:
+                socketio.emit('detection_miss', miss)
+                print(f"[NEXUS] MISS: {station_folder.name} — no CAR image found")
+        
         # Simulate neural network processing time between stations
         time.sleep(0.5)
         

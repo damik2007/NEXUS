@@ -363,6 +363,11 @@
             addDetectionToFeed(data);
         });
 
+        // Detection miss event - for stations with no footage
+        socket.on('detection_miss', function(data) {
+            addMissToFeed(data);
+        });
+
         // Status helper
         function showStatus(message, type) {
             trackingStatus.textContent = message;
@@ -407,6 +412,42 @@
                 <div class="station">📍 ${station}</div>
                 <div class="vehicle-info">👤 ${owner} | 🚗 ${vehicle}</div>
                 ${imageHtml}
+            `;
+
+            // Add to top of feed
+            detectionLog.insertBefore(item, detectionLog.firstChild);
+
+            // Keep only last 20 items
+            const items = detectionLog.querySelectorAll('.detection-item');
+            if (items.length > 20) {
+                for (let i = 20; i < items.length; i++) {
+                    items[i].remove();
+                }
+            }
+        }
+
+        // Add miss to the feed (NO SIGNAL stations)
+        function addMissToFeed(data) {
+            // Remove empty state if present
+            const emptyState = detectionLog.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const item = document.createElement('div');
+            item.className = 'detection-item';
+            item.style.borderLeftColor = '#ff9800';
+            item.style.background = 'linear-gradient(135deg, rgba(255, 152, 0, 0.2) 0%, rgba(255, 152, 0, 0.05) 100%)';
+
+            const timestamp = new Date(data.timestamp).toLocaleString();
+            const station = data.location || 'Unknown Station';
+            const reason = data.reason || 'NO SIGNAL';
+
+            item.innerHTML = `
+                <div class="timestamp">${timestamp}</div>
+                <div class="plate" style="color: #ff9800;">⚠️ NO SIGNAL</div>
+                <div class="station">📍 ${station}</div>
+                <div class="vehicle-info">${reason}</div>
             `;
 
             // Add to top of feed
