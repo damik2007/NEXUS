@@ -20,6 +20,33 @@ PLATE_MAP = {
 # Known plates for error messages
 KNOWN_PLATES = list(PLATE_MAP.keys())
 
+# Real Hyderabad metro station GPS coordinates
+STATION_COORDS = {
+    "01_Miyapur":       {"lat": 17.4947, "lng": 78.3996},
+    "02_JNTU":          {"lat": 17.4979, "lng": 78.3944},
+    "03_KPHB":          {"lat": 17.4916, "lng": 78.3890},
+    "04_Kukatpally":    {"lat": 17.4928, "lng": 78.4063},
+    "05_Balanagar":     {"lat": 17.4756, "lng": 78.4234},
+    "06_Moosapet":      {"lat": 17.4587, "lng": 78.4289},
+    "07_BharatNagar":   {"lat": 17.4489, "lng": 78.4378},
+    "08_Erragadda":     {"lat": 17.4456, "lng": 78.4456},
+    "09_ESI_Hospital":  {"lat": 17.4389, "lng": 78.4489},
+    "10_SR_Nagar":      {"lat": 17.4378, "lng": 78.4534},
+    "11_Ameerpet":      {"lat": 17.4345, "lng": 78.4489},
+    "12_Punjagutta":    {"lat": 17.4234, "lng": 78.4567},
+    "13_IrrumManzil":   {"lat": 17.4156, "lng": 78.4623},
+    "14_Khairatabad":   {"lat": 17.4089, "lng": 78.4678},
+    "15_LakdiKaPul":    {"lat": 17.4023, "lng": 78.4712},
+    "16_Assembly":      {"lat": 17.3967, "lng": 78.4745},
+    "17_Nampally":      {"lat": 17.3912, "lng": 78.4756},
+    "18_GandhiBhavan":  {"lat": 17.3856, "lng": 78.4789},
+    "19_OsmaniaMedical": {"lat": 17.3789, "lng": 78.4823},
+    "20_LBNagar":       {"lat": 17.3478, "lng": 78.5534},
+}
+
+# Default Hyderabad center coordinates
+DEFAULT_COORDS = {"lat": 17.3850, "lng": 78.4867}
+
 def run_lprnet_inference(image_path, car_type):
     """
     Simulate AI Inference using LPRNet.
@@ -76,8 +103,10 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
         return detections
     
     # Generate realistic travel timestamps
-    # Start 2 hours ago, each station is 12-18 minutes apart
-    base_time = datetime.now() - timedelta(hours=2)
+    # All detections happened YESTERDAY starting at 10:00 AM
+    # This creates a believable demo narrative of past events
+    yesterday = datetime.now() - timedelta(days=1)
+    base_time = yesterday.replace(hour=10, minute=0, second=0, microsecond=0)
     cumulative_minutes = 0
         
     for station_folder in sorted(stations_dir.iterdir()):
@@ -116,6 +145,9 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                     # Format web path
                     web_evidence_path = f"/evidence/{new_filename}"
                     
+                    # Get station coordinates
+                    coords = STATION_COORDS.get(station_folder.name, DEFAULT_COORDS)
+
                     # Build hit dictionary EXACTLY as UI expects
                     hit = {
                         "timestamp": iso_timestamp,
@@ -123,7 +155,9 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                         "corrected_plate": target_plate,
                         "location": station_folder.name,
                         "confidence": 0.98,
-                        "evidence_path": web_evidence_path
+                        "evidence_path": web_evidence_path,
+                        "lat": coords["lat"],
+                        "lng": coords["lng"]
                     }
                     
                     # Log to database
@@ -152,10 +186,13 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                     
         # If no hit found in this station, emit a miss event
         if not hit_found:
+            miss_coords = STATION_COORDS.get(station_folder.name, DEFAULT_COORDS)
             miss = {
                 "timestamp": iso_timestamp,
                 "location": station_folder.name,
-                "reason": f"Target {target_plate} not detected"
+                "reason": f"Target {target_plate} not detected",
+                "lat": miss_coords["lat"],
+                "lng": miss_coords["lng"]
             }
             if socketio:
                 socketio.emit('detection_miss', miss)

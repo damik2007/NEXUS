@@ -107,6 +107,7 @@ NEXUS/
 ├── src/
 │   ├── app.py                    # Flask & SocketIO core server (250 lines)
 │   ├── database.py               # SQLite operations (177 lines)
+│   ├── intel_brain.py             # Llama 3.2 AI integration via Ollama
 │   └── tracker.py                # Vehicle tracking engine (106 lines)
 │
 ├── templates/
@@ -255,8 +256,8 @@ This means images won't display in the dashboard even though detections will app
 | Phase 1 | Flask Foundation & State Management | ✅ WORKING | Server starts on 0.0.0.0:5001 (verified in server.log) |
 | Phase 2 | SQLite Data Layer | ✅ WORKING | logs/nexus_logs.db exists (28KB), schema initialized |
 | Phase 3 | Async Engine (tracker.py + SocketIO) | ✅ COMPLETE | evidence_path fixed, sniper logic verified, empty stations handled |
-| Phase 4 | Llama 3.2 Intel Brain | ⏳ NOT STARTED | intel_brain.py not created yet |
-| Phase 5 | 3-Pane Master Dashboard | ⏳ NOT STARTED | index.html needs full rebuild |
+| Phase 4 | Llama 3.2 Intel Brain | ✅ COMPLETE | intel_brain.py created, /api/intel + /api/rto routes live |
+| Phase 5 | 3-Pane Master Dashboard | ✅ COMPLETE | 3-pane command center with Evidence Locker, Live Map, Intel Dossier |
 | Phase 6 | Ngrok Remote Access | ✅ COMPLETE | start_nexus.sh created — run after ngrok auth |
 | Phase 7 | LPRNet Live Feed Swap | ⏳ FUTURE SCOPE | Replace simulation with real video |
 
@@ -329,7 +330,7 @@ ngrok config add-authtoken YOUR_NGROK_TOKEN
 | Prompt 0 | Repo Wiki scan → PROJECT.md ground truth | ✅ COMPLETE | 2026-03-01 | 0631314 |
 | Prompt 1 | Git init + tracker.py fix + Phase 3 complete | ✅ COMPLETE | 2026-03-01 | f97225a |
 | Prompt 2 | Ngrok setup + remote access working | ✅ COMPLETE | 2026-03-01 | d0057c3 |
-| Prompt 3 | Llama brain + 3-pane dashboard (Phase 4+5) | ⏳ | — | — |
+| Prompt 3 | Llama brain + 3-pane dashboard (Phase 4+5) | ✅ COMPLETE | 2026-03-01 | 756667f |
 | Prompt 4 | Demo hardening + reset flow + dry run | ⏳ | — | — |
 
 ---
@@ -342,6 +343,7 @@ ngrok config add-authtoken YOUR_NGROK_TOKEN
 | 2026-03-01 | Repo Wiki scan — ground truth established | PROJECT.md | 0631314 |
 | 2026-03-01 | Phase 3 complete — evidence_path fixed, sniper logic, empty stations | src/tracker.py, templates/index.html | f97225a |
 | 2026-03-01 | Phase 6 complete — Ngrok setup, start_nexus.sh, /health endpoint | src/app.py, start_nexus.sh | d0057c3 |
+| 2026-03-01 | Phase 4+5 complete — intel_brain.py, /api/intel, /api/rto, 3-pane dashboard, Leaflet map, station coords | src/intel_brain.py, src/app.py, src/tracker.py, templates/index.html | 756667f |
 
 ---
 

@@ -19,6 +19,7 @@ sys.path.insert(0, str(project_root))
 
 from src.database import init_database, load_config
 from src.tracker import scan_for_target
+from src.intel_brain import query_brain
 
 
 def create_app():
@@ -141,6 +142,47 @@ def create_app():
         """Handle client connection."""
         print('[NEXUS] Client connected:', )
         emit('connected', {'message': 'Connected to NEXUS Core'})
+
+    # --- NEW ROUTES: Intel Brain + RTO Lookup ---
+
+    @app.route('/api/intel', methods=['POST'])
+    def api_intel():
+        """Send a question to NEXUS Tactical AI (Llama 3.2 via Ollama)."""
+        data = request.get_json(force=True)
+        question = data.get('question', '').strip()
+        plate = data.get('plate', None)
+
+        if not question:
+            return jsonify({"answer": "No question provided.", "status": "error"}), 400
+
+        answer = query_brain(question, plate=plate)
+
+        if "temporarily offline" in answer.lower():
+            return jsonify({"answer": answer, "status": "degraded"})
+
+        return jsonify({"answer": answer, "status": "ok"})
+
+    @app.route('/api/rto/<plate>')
+    def api_rto(plate):
+        """Look up a plate number in the RTO database."""
+        import json as _json
+        rto_path = project_root / 'rto_database.json'
+        try:
+            with open(rto_path, 'r') as f:
+                rto_data = _json.load(f)
+        except Exception as e:
+            return jsonify({"error": f"Could not load RTO database: {e}"}), 500
+
+        plate_upper = plate.strip().upper()
+        vehicles = rto_data.get('vehicles', {})
+
+        if plate_upper in vehicles:
+            return jsonify(vehicles[plate_upper])
+
+        return jsonify({
+            "error": "Plate not in NEXUS database",
+            "known_plates": ["HR30K2344", "HR26DG7793", "HR26DF9390", "HR26EA7905"]
+        }), 404
 
     @socketio.on('disconnect')
     def handle_disconnect():

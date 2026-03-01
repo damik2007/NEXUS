@@ -3,522 +3,815 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NEXUS | Autonomous Spatial Tracking Network</title>
+    <title>NEXUS | Command Center</title>
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin:0; padding:0; box-sizing:border-box; }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Courier New', monospace;
+            background: #0a0a0f;
             color: #e0e0e0;
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        header {
-            text-align: center;
-            padding: 40px 20px;
-            border-bottom: 2px solid #e94560;
-            margin-bottom: 30px;
-        }
-
-        h1 {
-            font-size: 2.5em;
-            color: #e94560;
-            text-transform: uppercase;
-            letter-spacing: 4px;
-            margin-bottom: 10px;
-        }
-
-        .subtitle {
-            font-size: 1.1em;
-            color: #8892b0;
-            letter-spacing: 2px;
-        }
-
-        .status-bar {
+            height: 100vh;
+            overflow: hidden;
             display: flex;
-            justify-content: center;
-            gap: 20px;
-            padding: 15px;
-            background: rgba(233, 69, 96, 0.1);
-            border-radius: 8px;
-            margin-bottom: 30px;
+            flex-direction: column;
         }
 
-        .status-indicator {
+        /* ─── TOP STATUS BAR ─── */
+        #top-bar {
+            height: 50px;
+            background: #0d0d0d;
+            border-bottom: 2px solid #ff2244;
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 13px;
+            flex-shrink: 0;
         }
+        #top-bar .left { color: #ff2244; font-weight: bold; letter-spacing: 2px; }
+        #top-bar .center { color: #888; }
+        #top-bar .center .online { color: #00ff88; }
+        #top-bar .right { color: #aaa; }
+        #top-bar .right .target-val { color: #ff2244; font-weight: bold; }
+        #top-bar .right .det-count { color: #00ff88; }
 
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #4caf50;
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        .control-panel {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 12px;
-            padding: 30px;
-            margin-bottom: 30px;
-            border: 1px solid rgba(233, 69, 96, 0.3);
-        }
-
-        .control-panel h2 {
-            color: #e94560;
-            margin-bottom: 20px;
-            font-size: 1.3em;
-        }
-
-        .input-group {
+        /* ─── CONTROL ROW ─── */
+        #control-row {
+            height: 50px;
+            background: #0d0d0d;
+            border-bottom: 1px solid #222;
             display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
+            align-items: center;
+            padding: 0 15px;
+            gap: 10px;
+            flex-shrink: 0;
         }
-
-        input[type="text"] {
-            flex: 1;
-            padding: 15px 20px;
-            font-size: 1.1em;
-            background: rgba(255, 255, 255, 0.1);
-            border: 2px solid #e94560;
-            border-radius: 8px;
-            color: #e0e0e0;
+        #control-row input {
+            background: #111;
+            border: 1px solid #ff2244;
+            color: #ff2244;
+            padding: 8px 14px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
             text-transform: uppercase;
             letter-spacing: 2px;
+            width: 240px;
+            border-radius: 3px;
         }
-
-        input[type="text"]::placeholder {
-            color: #8892b0;
-        }
-
-        input[type="text"]:focus {
-            outline: none;
-            border-color: #ff6b6b;
-            box-shadow: 0 0 20px rgba(233, 69, 96, 0.3);
-        }
-
-        button {
-            padding: 15px 40px;
-            font-size: 1em;
+        #control-row input::placeholder { color: #555; }
+        #control-row input:focus { outline: none; box-shadow: 0 0 8px rgba(255,34,68,0.3); }
+        #control-row button {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 2px;
-            background: #e94560;
-            color: white;
+            letter-spacing: 1px;
+            padding: 8px 20px;
             border: none;
-            border-radius: 8px;
+            border-radius: 3px;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: background 0.2s;
+        }
+        #track-btn { background: #ff2244; color: #fff; }
+        #track-btn:hover:not(:disabled) { background: #ff4466; }
+        #track-btn:disabled { background: #555; cursor: not-allowed; }
+        #reset-btn { background: #333; color: #ff9800; border: 1px solid #ff9800; }
+        #reset-btn:hover:not(:disabled) { background: #ff9800; color: #000; }
+        #control-status {
+            color: #00ff88;
+            font-size: 12px;
+            flex: 1;
+            text-align: right;
+        }
+        #control-status.error { color: #ff2244; }
+
+        /* ─── MAIN 3-PANE LAYOUT ─── */
+        #main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
         }
 
-        button:hover:not(:disabled) {
-            background: #ff6b6b;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        /* ─── LEFT PANEL: EVIDENCE LOCKER ─── */
+        #left-panel {
+            width: 28%;
+            background: #0a0a0f;
+            border-right: 1px solid #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
-
-        button:disabled {
-            background: #555;
-            cursor: not-allowed;
-        }
-
-        button.reset-btn {
-            background: #ff9800;
-        }
-
-        button.reset-btn:hover:not(:disabled) {
-            background: #ffb74d;
-            box-shadow: 0 5px 20px rgba(255, 152, 0, 0.4);
-        }
-
-        .detection-feed {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 12px;
-            padding: 30px;
-            border: 1px solid rgba(233, 69, 96, 0.3);
-        }
-
-        .detection-feed h2 {
-            color: #e94560;
-            margin-bottom: 20px;
-            font-size: 1.3em;
-        }
-
-        #detection-log {
-            max-height: 400px;
-            overflow-y: auto;
-            padding: 15px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
-        }
-
-        .detection-item {
-            padding: 15px;
-            margin-bottom: 10px;
-            background: linear-gradient(135deg, rgba(233, 69, 96, 0.2) 0%, rgba(233, 69, 96, 0.05) 100%);
-            border-left: 4px solid #e94560;
-            border-radius: 4px;
-            animation: slideIn 0.3s ease;
-        }
-
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateX(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        .detection-item .timestamp {
-            font-size: 0.85em;
-            color: #8892b0;
-            margin-bottom: 5px;
-        }
-
-        .detection-item .plate {
-            font-size: 1.2em;
+        .panel-title {
+            padding: 12px 15px;
+            font-size: 13px;
             font-weight: bold;
-            color: #e94560;
-            margin-bottom: 5px;
+            color: #ff2244;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #1a1a1a;
+            flex-shrink: 0;
         }
-
-        .detection-item .station {
-            font-size: 0.95em;
-            color: #a0a0a0;
+        #evidence-feed {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
         }
+        #evidence-feed::-webkit-scrollbar { width: 5px; }
+        #evidence-feed::-webkit-scrollbar-track { background: #0a0a0f; }
+        #evidence-feed::-webkit-scrollbar-thumb { background: #ff2244; border-radius: 3px; }
 
-        .detection-item .vehicle-info {
-            font-size: 0.9em;
-            color: #8892b0;
+        /* HIT card */
+        .hit-card {
+            border: 2px solid #ff2244;
+            background: #0d0d0d;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            animation: slideLeft 0.4s ease;
+        }
+        @keyframes slideLeft {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .hit-card img {
+            width: 100%;
+            max-height: 150px;
+            object-fit: cover;
+            display: block;
+            border-bottom: 2px solid #ff2244;
+        }
+        .hit-card .card-body { padding: 10px; }
+        .hit-card .station-name { color: #fff; font-weight: bold; font-size: 13px; }
+        .hit-card .hit-time { color: #00ff88; font-size: 11px; margin-top: 3px; }
+        .hit-card .plate-badge {
+            display: inline-block;
+            background: #ff2244;
+            color: #fff;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 2px;
+            margin-top: 5px;
+        }
+        .hit-card .confidence {
+            color: #ff2244;
+            font-size: 12px;
+            font-weight: bold;
             margin-top: 5px;
         }
 
-        .evidence-image {
-            margin-top: 15px;
-            border-radius: 8px;
-            overflow: hidden;
-            border: 2px solid rgba(233, 69, 96, 0.3);
+        /* MISS card */
+        .miss-card {
+            border: 1px solid #333;
+            background: #0a0a0a;
+            border-radius: 4px;
+            padding: 10px;
+            margin-bottom: 8px;
+            animation: slideLeft 0.3s ease;
         }
+        .miss-card .miss-label { color: #555; font-size: 12px; }
+        .miss-card .miss-station { color: #444; font-size: 11px; margin-top: 2px; }
 
-        .evidence-image img {
+        /* ─── CENTER PANEL: LIVE MAP ─── */
+        #center-panel {
+            width: 44%;
+            display: flex;
+            flex-direction: column;
+            background: #0a0a0f;
+            border-right: 1px solid #1a1a1a;
+        }
+        #map-container {
+            flex: 1;
+            position: relative;
+        }
+        #map {
             width: 100%;
-            object-fit: contain;
-            display: block;
+            height: 100%;
+        }
+        /* Dark tactical map filter */
+        .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(0.8) contrast(1.2); }
+        .leaflet-control-attribution { display: none !important; }
+
+        #map-footer {
+            height: 36px;
+            background: #0d0d0d;
+            border-top: 1px solid #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #888;
+            flex-shrink: 0;
+        }
+        #map-footer .scanned-count { color: #ff2244; font-weight: bold; }
+
+        /* ─── RIGHT PANEL: INTEL DOSSIER ─── */
+        #right-panel {
+            width: 28%;
+            display: flex;
+            flex-direction: column;
+            background: #0a0a0f;
+            overflow: hidden;
         }
 
-        .empty-state {
+        /* Target Profile */
+        #target-profile {
+            flex: 0 0 auto;
+            max-height: 50%;
+            overflow-y: auto;
+            border-bottom: 1px solid #1a1a1a;
+            padding: 12px;
+        }
+        #target-profile::-webkit-scrollbar { width: 4px; }
+        #target-profile::-webkit-scrollbar-thumb { background: #ff2244; }
+        .profile-waiting {
+            color: #555;
+            font-size: 13px;
             text-align: center;
-            padding: 40px;
-            color: #8892b0;
-            font-style: italic;
+            padding: 30px 10px;
+            animation: blinker 1.5s linear infinite;
         }
+        @keyframes blinker { 50% { opacity: 0.4; } }
 
-        .tracking-status {
-            padding: 10px 20px;
-            margin-bottom: 15px;
-            border-radius: 8px;
+        .profile-data { font-size: 12px; line-height: 1.8; }
+        .profile-data .label { color: #666; }
+        .profile-data .value { color: #ddd; }
+        .profile-data .plate-lg {
+            font-size: 18px;
+            color: #ff2244;
             font-weight: bold;
-            display: none;
+            letter-spacing: 3px;
         }
-
-        .tracking-status.active {
-            display: block;
-            background: rgba(76, 175, 80, 0.2);
-            border: 1px solid #4caf50;
-            color: #4caf50;
+        .profile-data .status-tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 2px;
+            font-weight: bold;
+            font-size: 11px;
         }
+        .status-tag.danger { background: #ff2244; color: #fff; }
+        .status-tag.safe { background: #00ff88; color: #000; }
 
-        .tracking-status.error {
-            display: block;
-            background: rgba(244, 67, 54, 0.2);
-            border: 1px solid #f44336;
-            color: #f44336;
+        /* AI Chat */
+        #ai-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
-
-        .tracking-status.complete {
-            display: block;
-            background: rgba(33, 150, 243, 0.2);
-            border: 1px solid #2196f3;
-            color: #2196f3;
+        #chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
         }
+        #chat-history::-webkit-scrollbar { width: 4px; }
+        #chat-history::-webkit-scrollbar-thumb { background: #ff2244; }
 
-        footer {
+        .chat-bubble {
+            max-width: 90%;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+        .chat-bubble.ai {
+            background: #1a0a0f;
+            border: 1px solid #ff2244;
+            color: #ddd;
+            align-self: flex-start;
+        }
+        .chat-bubble.user {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: #ccc;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .chat-bubble .sender {
+            font-size: 10px;
+            color: #ff2244;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .chat-bubble.user .sender { color: #888; }
+
+        #chat-suggestions {
+            padding: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            border-top: 1px solid #1a1a1a;
+            flex-shrink: 0;
+        }
+        .chip {
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            padding: 4px 8px;
+            background: #111;
+            border: 1px solid #333;
+            color: #888;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .chip:hover { border-color: #ff2244; color: #ff2244; }
+
+        #chat-input-row {
+            display: flex;
+            padding: 8px;
+            gap: 6px;
+            border-top: 1px solid #1a1a1a;
+            flex-shrink: 0;
+        }
+        #chat-input {
+            flex: 1;
+            background: #111;
+            border: 1px solid #333;
+            color: #ddd;
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            border-radius: 3px;
+        }
+        #chat-input:focus { outline: none; border-color: #ff2244; }
+        #chat-input::placeholder { color: #444; }
+        #chat-send {
+            font-family: 'Courier New', monospace;
+            background: #ff2244;
+            color: #fff;
+            border: none;
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+        #chat-send:hover { background: #ff4466; }
+
+        /* Empty state for evidence */
+        .empty-evidence {
+            color: #333;
+            font-size: 12px;
             text-align: center;
-            padding: 20px;
-            margin-top: 30px;
-            color: #8892b0;
-            font-size: 0.9em;
+            padding: 30px 10px;
         }
+
+        /* Leaflet popup style override */
+        .leaflet-popup-content-wrapper {
+            background: #0d0d0d !important;
+            color: #ddd !important;
+            border: 1px solid #ff2244 !important;
+            border-radius: 4px !important;
+            font-family: 'Courier New', monospace !important;
+            font-size: 12px !important;
+        }
+        .leaflet-popup-tip { background: #0d0d0d !important; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>NEXUS</h1>
-            <div class="subtitle">Autonomous Spatial Tracking Network</div>
-        </header>
 
-        <div class="status-bar">
-            <div class="status-indicator">
-                <div class="status-dot"></div>
-                <span>System Online</span>
-            </div>
-            <div class="status-indicator">
-                <span>WebSocket: <span id="ws-status">Connecting...</span></span>
-            </div>
-            <div class="status-indicator">
-                <span>20 Stations Active</span>
-            </div>
+<!-- ─── TOP STATUS BAR ─── -->
+<div id="top-bar">
+    <div class="left">&#x1F534; NEXUS COMMAND v1.0</div>
+    <div class="center">SERVER: HYDERABAD POLICE HQ | STATUS: <span class="online" id="ws-status">&#x1F7E2; ONLINE</span></div>
+    <div class="right">TARGET: <span class="target-val" id="bar-target">---</span> | DETECTIONS: <span class="det-count" id="bar-detections">0</span>/20</div>
+</div>
+
+<!-- ─── CONTROL ROW ─── -->
+<div id="control-row">
+    <input type="text" id="target-plate" placeholder="ENTER PLATE NUMBER" maxlength="20" />
+    <button id="track-btn" onclick="startTracking()">START TRACKING</button>
+    <button id="reset-btn" onclick="resetDemo()">RESET</button>
+    <div id="control-status"></div>
+</div>
+
+<!-- ─── MAIN 3-PANE LAYOUT ─── -->
+<div id="main">
+
+    <!-- LEFT: EVIDENCE LOCKER -->
+    <div id="left-panel">
+        <div class="panel-title">&#x1F4C1; EVIDENCE LOCKER</div>
+        <div id="evidence-feed">
+            <div class="empty-evidence">Awaiting scan results...</div>
         </div>
-
-        <div class="control-panel">
-            <h2>Target Acquisition</h2>
-            <div id="tracking-status" class="tracking-status"></div>
-            <div class="input-group">
-                <input type="text" id="target-plate" placeholder="Enter plate: HR30K2344, HR26DG7793, HR26DF9390 or HR26EA7905" maxlength="20">
-                <button id="track-btn" onclick="startTracking()">Start Tracking</button>
-                <button id="reset-btn" class="reset-btn" onclick="resetDemo()">Reset Demo</button>
-            </div>
-            <p style="color: #8892b0; font-size: 0.9em;">
-                Enter a license plate to initiate forensic scan across all 20 metro stations.
-            </p>
-        </div>
-
-        <div class="detection-feed">
-            <h2>Detection Feed</h2>
-            <div id="detection-log">
-                <div class="empty-state">No detections yet. Start tracking to monitor targets.</div>
-            </div>
-        </div>
-
-        <footer>
-            NEXUS Phase 3 | Asynchronous Engine Operational
-        </footer>
     </div>
 
-    <script>
-        // Connect to SocketIO server
-        const socket = io();
-        const wsStatus = document.getElementById('ws-status');
-        const trackingStatus = document.getElementById('tracking-status');
-        const detectionLog = document.getElementById('detection-log');
-        const targetInput = document.getElementById('target-plate');
-        const trackBtn = document.getElementById('track-btn');
+    <!-- CENTER: LIVE MAP -->
+    <div id="center-panel">
+        <div class="panel-title">&#x1F5FA;&#xFE0F; LIVE TRACKING MAP</div>
+        <div id="map-container">
+            <div id="map"></div>
+        </div>
+        <div id="map-footer">STATIONS SCANNED: <span class="scanned-count" id="station-count">0</span>/20</div>
+    </div>
 
-        // Connection events
-        socket.on('connect', function() {
-            wsStatus.textContent = 'Connected';
-            wsStatus.style.color = '#4caf50';
-        });
+    <!-- RIGHT: INTEL DOSSIER -->
+    <div id="right-panel">
+        <div class="panel-title">&#x1F3AF; INTEL DOSSIER</div>
+        <div id="target-profile">
+            <div class="profile-waiting">AWAITING TARGET INPUT...</div>
+        </div>
 
-        socket.on('disconnect', function() {
-            wsStatus.textContent = 'Disconnected';
-            wsStatus.style.color = '#f44336';
-        });
+        <div class="panel-title">&#x1F9E0; TACTICAL AI (Llama 3.2)</div>
+        <div id="ai-chat">
+            <div id="chat-history" style="display:flex;flex-direction:column;">
+                <div class="chat-bubble ai">
+                    <div class="sender">[NEXUS AI]</div>
+                    NEXUS Tactical AI online. Enter a target plate and run a scan. Then ask me about the vehicle's movements.
+                </div>
+            </div>
+            <div id="chat-suggestions">
+                <div class="chip" onclick="askQuestion('Where was the vehicle first spotted?')">First spotted?</div>
+                <div class="chip" onclick="askQuestion('How many stations detected the target?')">How many hits?</div>
+                <div class="chip" onclick="askQuestion('What was the vehicle\\'s last known location?')">Last location?</div>
+                <div class="chip" onclick="askQuestion('Summarize the suspect\\'s route')">Route summary</div>
+            </div>
+            <div id="chat-input-row">
+                <input type="text" id="chat-input" placeholder="Ask about target movements..." />
+                <button id="chat-send" onclick="sendChat()">SEND</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-        // Tracking events
-        socket.on('tracking_started', function(data) {
-            showStatus(`Tracking initiated for: ${data.target_plate}`, 'active');
-            trackBtn.disabled = true;
-            trackBtn.textContent = 'Scanning...';
-        });
+<script>
+// ════════════════════════════════════════
+// SOCKET.IO CONNECTION
+// ════════════════════════════════════════
+const socket = io();
+let detectionCount = 0;
+let stationCount = 0;
+let currentPlate = '';
+let mapMarkers = [];
+let routeLine = null;
 
-        socket.on('tracking_complete', function(data) {
-            showStatus(`Scan complete for ${data.target_plate}: ${data.hits_found} hits found`, 'complete');
-            trackBtn.disabled = false;
-            trackBtn.textContent = 'Start Tracking';
-        });
+// ════════════════════════════════════════
+// LEAFLET MAP INIT
+// ════════════════════════════════════════
+const map = L.map('map', {
+    zoomControl: false
+}).setView([17.3850, 78.4867], 12);
 
-        socket.on('tracking_error', function(data) {
-            showStatus(`Error: ${data.error || data.message}`, 'error');
-            trackBtn.disabled = false;
-            trackBtn.textContent = 'Start Tracking';
-        });
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18
+}).addTo(map);
 
-        // New detection event - this is where the real-time updates happen
-        socket.on('new_detection', function(data) {
-            addDetectionToFeed(data);
-        });
+L.control.zoom({ position: 'topright' }).addTo(map);
 
-        // Detection miss event - for stations with no footage
-        socket.on('detection_miss', function(data) {
-            addMissToFeed(data);
-        });
+// Fix map rendering in flex layout
+setTimeout(() => map.invalidateSize(), 200);
 
-        // Status helper
-        function showStatus(message, type) {
-            trackingStatus.textContent = message;
-            trackingStatus.className = 'tracking-status ' + type;
+// ════════════════════════════════════════
+// CONNECTION EVENTS
+// ════════════════════════════════════════
+socket.on('connect', function() {
+    document.getElementById('ws-status').innerHTML = '&#x1F7E2; ONLINE';
+});
 
-            // Auto-clear after 5 seconds for complete messages
-            if (type === 'complete') {
-                setTimeout(() => {
-                    trackingStatus.className = 'tracking-status';
-                }, 5000);
-            }
+socket.on('disconnect', function() {
+    document.getElementById('ws-status').innerHTML = '&#x1F534; OFFLINE';
+});
+
+// ════════════════════════════════════════
+// TRACKING EVENTS
+// ════════════════════════════════════════
+socket.on('tracking_started', function(data) {
+    setControlStatus('Scanning all 20 stations...', false);
+    document.getElementById('track-btn').disabled = true;
+    document.getElementById('track-btn').textContent = 'SCANNING...';
+});
+
+socket.on('tracking_complete', function(data) {
+    setControlStatus('Scan complete: ' + data.hits_found + ' hits found across 20 stations', false);
+    document.getElementById('track-btn').disabled = false;
+    document.getElementById('track-btn').textContent = 'START TRACKING';
+});
+
+socket.on('tracking_error', function(data) {
+    setControlStatus(data.error || data.message || 'Tracking error', true);
+    document.getElementById('track-btn').disabled = false;
+    document.getElementById('track-btn').textContent = 'START TRACKING';
+});
+
+// ════════════════════════════════════════
+// DETECTION HIT EVENT
+// ════════════════════════════════════════
+socket.on('new_detection', function(data) {
+    detectionCount++;
+    stationCount++;
+    document.getElementById('bar-detections').textContent = detectionCount;
+    document.getElementById('station-count').textContent = stationCount;
+
+    addHitCard(data);
+    addMapMarker(data);
+});
+
+// ════════════════════════════════════════
+// DETECTION MISS EVENT
+// ════════════════════════════════════════
+socket.on('detection_miss', function(data) {
+    stationCount++;
+    document.getElementById('station-count').textContent = stationCount;
+    addMissCard(data);
+});
+
+// ════════════════════════════════════════
+// EVIDENCE LOCKER
+// ════════════════════════════════════════
+function addHitCard(data) {
+    const feed = document.getElementById('evidence-feed');
+    const empty = feed.querySelector('.empty-evidence');
+    if (empty) empty.remove();
+
+    const card = document.createElement('div');
+    card.className = 'hit-card';
+
+    const station = data.location || 'Unknown';
+    const plate = data.corrected_plate || data.detected_plate || 'UNKNOWN';
+    const conf = data.confidence ? (data.confidence * 100).toFixed(1) : '0.0';
+    const ts = data.timestamp ? new Date(data.timestamp).toLocaleTimeString() : '';
+
+    let imgHtml = '';
+    if (data.evidence_path) {
+        const filename = data.evidence_path.split('/').pop();
+        imgHtml = '<img src="/evidence/' + filename + '" alt="Evidence" loading="lazy" />';
+    }
+
+    card.innerHTML =
+        imgHtml +
+        '<div class="card-body">' +
+            '<div class="station-name">' + station + '</div>' +
+            '<div class="hit-time">' + ts + '</div>' +
+            '<span class="plate-badge">' + plate + '</span>' +
+            '<div class="confidence">&#x25AE; ' + conf + '% MATCH</div>' +
+        '</div>';
+
+    feed.insertBefore(card, feed.firstChild);
+
+    // Keep max 20
+    const cards = feed.querySelectorAll('.hit-card, .miss-card');
+    if (cards.length > 20) {
+        for (let i = 20; i < cards.length; i++) cards[i].remove();
+    }
+}
+
+function addMissCard(data) {
+    const feed = document.getElementById('evidence-feed');
+    const empty = feed.querySelector('.empty-evidence');
+    if (empty) empty.remove();
+
+    const card = document.createElement('div');
+    card.className = 'miss-card';
+
+    const station = data.location || 'Unknown';
+
+    card.innerHTML =
+        '<div class="miss-label">&#x1F50D; NO MATCH</div>' +
+        '<div class="miss-station">' + station + ' &mdash; Target not detected at this station</div>';
+
+    feed.insertBefore(card, feed.firstChild);
+
+    const cards = feed.querySelectorAll('.hit-card, .miss-card');
+    if (cards.length > 20) {
+        for (let i = 20; i < cards.length; i++) cards[i].remove();
+    }
+}
+
+// ════════════════════════════════════════
+// LIVE MAP
+// ════════════════════════════════════════
+function addMapMarker(data) {
+    if (!data.lat || !data.lng) return;
+
+    const marker = L.circleMarker([data.lat, data.lng], {
+        radius: 8,
+        fillColor: '#ff2244',
+        color: '#ff2244',
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.7
+    }).addTo(map);
+
+    const station = data.location || 'Unknown';
+    const ts = data.timestamp ? new Date(data.timestamp).toLocaleTimeString() : '';
+    marker.bindPopup('<b>' + station + '</b><br>' + ts);
+
+    mapMarkers.push([data.lat, data.lng]);
+
+    // Draw route polyline
+    if (routeLine) map.removeLayer(routeLine);
+    if (mapMarkers.length > 1) {
+        routeLine = L.polyline(mapMarkers, {
+            color: '#ff2244',
+            weight: 3,
+            opacity: 0.8
+        }).addTo(map);
+    }
+
+    // Pan to latest marker
+    map.setView([data.lat, data.lng], 13);
+}
+
+// ════════════════════════════════════════
+// START TRACKING
+// ════════════════════════════════════════
+function startTracking() {
+    const plate = document.getElementById('target-plate').value.trim().toUpperCase();
+    if (!plate) {
+        setControlStatus('Enter a plate number first', true);
+        return;
+    }
+
+    currentPlate = plate;
+    document.getElementById('bar-target').textContent = plate;
+
+    // Reset counters
+    detectionCount = 0;
+    stationCount = 0;
+    document.getElementById('bar-detections').textContent = '0';
+    document.getElementById('station-count').textContent = '0';
+
+    // Clear evidence feed
+    document.getElementById('evidence-feed').innerHTML = '<div class="empty-evidence">Scanning stations...</div>';
+
+    // Clear map markers
+    mapMarkers = [];
+    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    map.eachLayer(function(layer) {
+        if (layer instanceof L.CircleMarker) map.removeLayer(layer);
+    });
+
+    // Load RTO profile
+    loadProfile(plate);
+
+    // Emit tracking
+    socket.emit('start_tracking', { target_plate: plate });
+}
+
+// ════════════════════════════════════════
+// INTEL DOSSIER: TARGET PROFILE
+// ════════════════════════════════════════
+async function loadProfile(plate) {
+    const profileDiv = document.getElementById('target-profile');
+    profileDiv.innerHTML = '<div class="profile-waiting">Loading profile...</div>';
+
+    try {
+        const res = await fetch('/api/rto/' + encodeURIComponent(plate));
+        const data = await res.json();
+
+        if (data.error) {
+            profileDiv.innerHTML = '<div class="profile-data"><span class="label">ERROR:</span> <span class="value">' + data.error + '</span></div>';
+            return;
         }
 
-        // Add detection to the feed
-        function addDetectionToFeed(data) {
-            // Remove empty state if present
-            const emptyState = detectionLog.querySelector('.empty-state');
-            if (emptyState) {
-                emptyState.remove();
-            }
+        const status = data.status || 'UNKNOWN';
+        const isDanger = ['BLACKLISTED', 'STOLEN', 'WANTED'].includes(status.toUpperCase());
+        const statusClass = isDanger ? 'danger' : 'safe';
+        const statusIcon = isDanger ? '&#x1F534;' : '&#x1F7E2;';
 
-            const item = document.createElement('div');
-            item.className = 'detection-item';
+        profileDiv.innerHTML =
+            '<div class="profile-data">' +
+                '<div class="plate-lg">' + (data.plate_number || plate) + '</div>' +
+                '<div><span class="label">OWNER:</span> <span class="value">' + (data.owner_name || 'N/A') + '</span></div>' +
+                '<div><span class="label">VEHICLE:</span> <span class="value">' + (data.vehicle_make || '') + ' ' + (data.vehicle_model || '') + ' (' + (data.color || '') + ')</span></div>' +
+                '<div><span class="label">RTO STATUS:</span> ' + statusIcon + ' <span class="status-tag ' + statusClass + '">' + status + '</span></div>' +
+                '<div><span class="label">ADDRESS:</span> <span class="value" style="font-size:11px;">' + (data.owner_address || 'N/A') + '</span></div>' +
+                '<div><span class="label">CHASSIS:</span> <span class="value">' + (data.chassis_number || 'N/A') + '</span></div>' +
+                '<div><span class="label">ENGINE:</span> <span class="value">' + (data.engine_number || 'N/A') + '</span></div>' +
+            '</div>';
 
-            const timestamp = new Date(data.timestamp).toLocaleString();
-            const station = data.station_name || data.location || 'Unknown Station';
-            const plate = data.corrected_plate || data.detected_plate || 'UNKNOWN';
-            const owner = data.owner_name || 'Unknown';
-            const vehicle = data.vehicle_model || 'Unknown Vehicle';
+    } catch(e) {
+        profileDiv.innerHTML = '<div class="profile-data"><span class="label">ERROR:</span> <span class="value">Failed to load profile</span></div>';
+    }
+}
 
-            // Extract filename from evidence_path and construct image URL
-            let imageHtml = '';
-            if (data.evidence_path) {
-                // Extract just the filename from the path
-                const filename = data.evidence_path.split('/').pop();
-                imageHtml = `<div class="evidence-image"><img src="/evidence/${filename}" alt="Evidence" loading="lazy"></div>`;
-            }
+// ════════════════════════════════════════
+// NEXUS AI CHAT
+// ════════════════════════════════════════
+function askQuestion(q) {
+    document.getElementById('chat-input').value = q;
+    sendChat();
+}
 
-            item.innerHTML = `
-                <div class="timestamp">${timestamp}</div>
-                <div class="plate">${plate}</div>
-                <div class="station">📍 ${station}</div>
-                <div class="vehicle-info">👤 ${owner} | 🚗 ${vehicle}</div>
-                ${imageHtml}
-            `;
+async function sendChat() {
+    const input = document.getElementById('chat-input');
+    const question = input.value.trim();
+    if (!question) return;
 
-            // Add to top of feed
-            detectionLog.insertBefore(item, detectionLog.firstChild);
+    input.value = '';
 
-            // Keep only last 20 items
-            const items = detectionLog.querySelectorAll('.detection-item');
-            if (items.length > 20) {
-                for (let i = 20; i < items.length; i++) {
-                    items[i].remove();
-                }
-            }
-        }
+    // Add user bubble
+    addChatBubble(question, 'user');
 
-        // Add miss to the feed (NO MATCH stations)
-        function addMissToFeed(data) {
-            // Remove empty state if present
-            const emptyState = detectionLog.querySelector('.empty-state');
-            if (emptyState) {
-                emptyState.remove();
-            }
+    // Add loading
+    const loadingId = 'loading-' + Date.now();
+    addChatBubble('Analyzing...', 'ai', loadingId);
 
-            const item = document.createElement('div');
-            item.className = 'detection-item';
-            item.style.borderLeftColor = '#ff9800';
-            item.style.background = 'linear-gradient(135deg, rgba(255, 152, 0, 0.2) 0%, rgba(255, 152, 0, 0.05) 100%)';
-
-            const timestamp = new Date(data.timestamp).toLocaleString();
-            const station = data.location || 'Unknown Station';
-            const reason = data.reason || 'Target not detected at this station';
-
-            item.innerHTML = `
-                <div class="timestamp">${timestamp}</div>
-                <div class="plate" style="color: #ff9800;">🔍 NO MATCH</div>
-                <div class="station">📍 ${station}</div>
-                <div class="vehicle-info">${reason}</div>
-            `;
-
-            // Add to top of feed
-            detectionLog.insertBefore(item, detectionLog.firstChild);
-
-            // Keep only last 20 items
-            const items = detectionLog.querySelectorAll('.detection-item');
-            if (items.length > 20) {
-                for (let i = 20; i < items.length; i++) {
-                    items[i].remove();
-                }
-            }
-        }
-
-        // Start tracking function
-        function startTracking() {
-            const plate = targetInput.value.trim().toUpperCase();
-
-            if (!plate) {
-                showStatus('Please enter a license plate number', 'error');
-                return;
-            }
-
-            // Clear previous detections
-            detectionLog.innerHTML = '';
-
-            // Emit to server
-            socket.emit('start_tracking', { target_plate: plate });
-        }
-
-        // Allow Enter key to trigger tracking
-        targetInput.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                startTracking();
-            }
+    try {
+        const res = await fetch('/api/intel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: question, plate: currentPlate || null })
         });
+        const data = await res.json();
 
-        // Reset demo function
-        async function resetDemo() {
-            const resetBtn = document.getElementById('reset-btn');
+        // Remove loading bubble
+        const loadingEl = document.getElementById(loadingId);
+        if (loadingEl) loadingEl.remove();
 
-            try {
-                resetBtn.disabled = true;
-                resetBtn.textContent = 'Resetting...';
+        addChatBubble(data.answer || 'No response.', 'ai');
+    } catch(e) {
+        const loadingEl = document.getElementById(loadingId);
+        if (loadingEl) loadingEl.remove();
+        addChatBubble('Connection error. Try again.', 'ai');
+    }
+}
 
-                const response = await fetch('/api/reset', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    }
-                });
+function addChatBubble(text, type, id) {
+    const history = document.getElementById('chat-history');
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble ' + type;
+    if (id) bubble.id = id;
 
-                const result = await response.json();
+    const sender = type === 'ai' ? '[NEXUS AI]' : '[OPERATOR]';
+    bubble.innerHTML = '<div class="sender">' + sender + '</div>' + escapeHtml(text);
 
-                if (result.status === 'success') {
-                    // Clear the detection feed
-                    detectionLog.innerHTML = `
-                        <div class="empty-state">Demo reset complete. ${result.records_cleared} records cleared, ${result.files_removed} files removed.</div>
-                    `;
-                    showStatus('Demo environment purged successfully', 'complete');
-                } else {
-                    showStatus('Reset failed: ' + result.message, 'error');
-                }
-            } catch (error) {
-                console.error('Reset error:', error);
-                showStatus('Reset failed: Network error', 'error');
-            } finally {
-                resetBtn.disabled = false;
-                resetBtn.textContent = 'Reset Demo';
-            }
+    history.appendChild(bubble);
+    history.scrollTop = history.scrollHeight;
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// Enter key for chat
+document.getElementById('chat-input').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') sendChat();
+});
+
+// Enter key for plate
+document.getElementById('target-plate').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') startTracking();
+});
+
+// ════════════════════════════════════════
+// RESET DEMO
+// ════════════════════════════════════════
+async function resetDemo() {
+    const btn = document.getElementById('reset-btn');
+    btn.disabled = true;
+    btn.textContent = 'RESETTING...';
+
+    try {
+        const res = await fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+        const data = await res.json();
+
+        if (data.status === 'success') {
+            detectionCount = 0;
+            stationCount = 0;
+            currentPlate = '';
+            document.getElementById('bar-target').textContent = '---';
+            document.getElementById('bar-detections').textContent = '0';
+            document.getElementById('station-count').textContent = '0';
+            document.getElementById('evidence-feed').innerHTML = '<div class="empty-evidence">Awaiting scan results...</div>';
+            document.getElementById('target-profile').innerHTML = '<div class="profile-waiting">AWAITING TARGET INPUT...</div>';
+            document.getElementById('target-plate').value = '';
+
+            // Clear map
+            mapMarkers = [];
+            if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.CircleMarker) map.removeLayer(layer);
+            });
+            map.setView([17.3850, 78.4867], 12);
+
+            setControlStatus('Demo purged: ' + data.records_cleared + ' records, ' + data.files_removed + ' files removed', false);
+        } else {
+            setControlStatus('Reset failed: ' + data.message, true);
         }
-    </script>
+    } catch(e) {
+        setControlStatus('Reset failed: network error', true);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'RESET';
+    }
+}
+
+// ════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════
+function setControlStatus(msg, isError) {
+    const el = document.getElementById('control-status');
+    el.textContent = msg;
+    el.className = isError ? 'error' : '';
+}
+</script>
 </body>
 </html>
