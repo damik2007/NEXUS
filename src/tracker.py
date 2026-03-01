@@ -2,8 +2,9 @@ import cv2
 import numpy as np
 import time
 import shutil
+import random
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from src.database import log_detection, load_config
 
@@ -73,13 +74,25 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
     
     if not stations_dir.exists():
         return detections
+    
+    # Generate realistic travel timestamps
+    # Start 2 hours ago, each station is 12-18 minutes apart
+    base_time = datetime.now() - timedelta(hours=2)
+    cumulative_minutes = 0
         
     for station_folder in sorted(stations_dir.iterdir()):
         if not station_folder.is_dir():
             continue
-            
+        
+        # Calculate realistic timestamp for this station
+        # Each station is 12-18 minutes travel time apart (cumulative)
+        travel_gap = random.randint(12, 18)
+        cumulative_minutes += travel_gap
+        station_time = base_time + timedelta(minutes=cumulative_minutes)
+        iso_timestamp = station_time.isoformat()
+        timestamp_str = station_time.strftime('%Y%m%d_%H%M%S')
+        
         hit_found = False
-        iso_timestamp = datetime.now().isoformat()
         
         for img_file in sorted(station_folder.iterdir()):
             if img_file.is_file() and img_file.suffix.lower() in ['.jpg', '.jpeg', '.png']:
@@ -89,8 +102,7 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                     # Sniper Rule: Match found, log it and break!
                     hit_found = True
                     
-                    # Create timestamped filename
-                    timestamp_str = datetime.now().strftime('%Y%m%d_%H%M%S')
+                    # Create timestamped filename using station_time
                     new_filename = f"{timestamp_str}_{target_plate}_{station_folder.name}_{img_file.name}"
                     evidence_path = evidence_dir / new_filename
                     
@@ -103,8 +115,6 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                     
                     # Format web path
                     web_evidence_path = f"/evidence/{new_filename}"
-                    
-                    iso_timestamp = datetime.now().isoformat()
                     
                     # Build hit dictionary EXACTLY as UI expects
                     hit = {
@@ -135,7 +145,7 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                     # Emit socket event
                     if socketio:
                         socketio.emit('new_detection', hit)
-                        print(f"[NEXUS] HIT: {station_folder.name} — evidence_path set")
+                        print(f"[NEXUS] HIT: {station_folder.name} at {station_time.strftime('%H:%M')} — evidence_path set")
                         
                     # CRITICAL: Sniper Rule - Max one hit per station, break the inner loop
                     break
@@ -149,7 +159,7 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
             }
             if socketio:
                 socketio.emit('detection_miss', miss)
-                print(f"[NEXUS] MISS: {station_folder.name} — no {car_type} image found")
+                print(f"[NEXUS] MISS: {station_folder.name} at {station_time.strftime('%H:%M')} — no {car_type} image found")
         
         # Simulate neural network processing time between stations
         time.sleep(0.5)
