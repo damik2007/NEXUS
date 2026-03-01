@@ -8,3 +8,4 @@ evidence/*.png
 .DS_Store
 *.log
 server.log
+config.yaml
