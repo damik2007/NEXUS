@@ -68,6 +68,16 @@ def create_app():
         """Serve the main NEXUS dashboard."""
         return render_template('index.html')
 
+    # Health check endpoint for Ngrok and monitoring
+    @app.route('/health')
+    def health():
+        """Simple health check endpoint."""
+        return jsonify({
+            "status": "NEXUS ONLINE",
+            "server": "Hyderabad Police HQ",
+            "version": "1.0"
+        })
+
     # API endpoint for system status
     @app.route('/api/status')
     def api_status():
