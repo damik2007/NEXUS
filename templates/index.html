@@ -298,7 +298,7 @@
             <h2>Target Acquisition</h2>
             <div id="tracking-status" class="tracking-status"></div>
             <div class="input-group">
-                <input type="text" id="target-plate" placeholder="Enter plate number (e.g., HR30K2344)" maxlength="15">
+                <input type="text" id="target-plate" placeholder="Enter plate: HR30K2344, HR26DG7793, HR26DF9390 or HR26EA7905" maxlength="20">
                 <button id="track-btn" onclick="startTracking()">Start Tracking</button>
                 <button id="reset-btn" class="reset-btn" onclick="resetDemo()">Reset Demo</button>
             </div>
@@ -426,7 +426,7 @@
             }
         }
 
-        // Add miss to the feed (NO SIGNAL stations)
+        // Add miss to the feed (NO MATCH stations)
         function addMissToFeed(data) {
             // Remove empty state if present
             const emptyState = detectionLog.querySelector('.empty-state');
@@ -441,11 +441,11 @@
 
             const timestamp = new Date(data.timestamp).toLocaleString();
             const station = data.location || 'Unknown Station';
-            const reason = data.reason || 'NO SIGNAL';
+            const reason = data.reason || 'Target not detected at this station';
 
             item.innerHTML = `
                 <div class="timestamp">${timestamp}</div>
-                <div class="plate" style="color: #ff9800;">⚠️ NO SIGNAL</div>
+                <div class="plate" style="color: #ff9800;">🔍 NO MATCH</div>
                 <div class="station">📍 ${station}</div>
                 <div class="vehicle-info">${reason}</div>
             `;

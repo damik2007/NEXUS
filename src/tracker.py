@@ -7,10 +7,22 @@ from datetime import datetime
 
 from src.database import log_detection, load_config
 
-def run_lprnet_inference(image_path, target_plate):
+# Plate to CAR mapping for simulation mode
+# Maps real plate numbers to CAR files in input_stations folders
+PLATE_MAP = {
+    "HR30K2344":  "CAR1",  # White Hyundai Santro
+    "HR26DG7793": "CAR2",  # Black Ford Endeavour
+    "HR26DF9390": "CAR3",  # Red Hyundai Creta
+    "HR26EA7905": "CAR4"   # White Hyundai i20
+}
+
+# Known plates for error messages
+KNOWN_PLATES = list(PLATE_MAP.keys())
+
+def run_lprnet_inference(image_path, car_type):
     """
     Simulate AI Inference using LPRNet.
-    Reads the image and returns True if it matches the target_plate.
+    Reads the image and returns True if it matches the specific CAR type.
     """
     try:
         img = cv2.imread(str(image_path))
@@ -19,13 +31,11 @@ def run_lprnet_inference(image_path, target_plate):
     except Exception:
         return False
         
-    # Simulate finding the actual target car based on filename
-    target_lower = str(target_plate).lower()
+    # Look for specific CAR type in filename (e.g., CAR1, CAR2, etc.)
     filename_lower = image_path.name.lower()
+    car_type_lower = car_type.lower()
     
-    # If the target plate string is in the filename, it's a match
-    # Example: target_plate "CAR1" matches "CAR1_FRAME_03.jpg"
-    if target_lower in filename_lower:
+    if car_type_lower in filename_lower:
         return True
         
     return False
@@ -33,6 +43,7 @@ def run_lprnet_inference(image_path, target_plate):
 def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwargs):
     """
     Scan through all station folders to track a specific vehicle.
+    Uses PLATE_MAP to map real plate numbers to CAR files.
     """
     base_dir = Path(__file__).parent.parent
     stations_dir = base_dir / "input_stations"
@@ -44,6 +55,21 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
     db_path = str(base_dir / config.get('sqlite_db_path', 'logs/nexus_logs.db'))
     
     detections = []
+    
+    # Check if plate is in our database
+    if target_plate not in PLATE_MAP:
+        error_msg = f"Plate not in NEXUS database. Known targets: {', '.join(KNOWN_PLATES)}"
+        if socketio:
+            socketio.emit('tracking_error', {
+                'target_plate': target_plate,
+                'error': error_msg
+            })
+        print(f"[NEXUS] ERROR: {error_msg}")
+        return detections
+    
+    # Get the CAR type to search for
+    car_type = PLATE_MAP[target_plate]
+    print(f"[NEXUS] Tracking {target_plate} → searching for {car_type} files")
     
     if not stations_dir.exists():
         return detections
@@ -58,8 +84,8 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
         for img_file in sorted(station_folder.iterdir()):
             if img_file.is_file() and img_file.suffix.lower() in ['.jpg', '.jpeg', '.png']:
                 
-                # Run the inference
-                if run_lprnet_inference(img_file, target_plate):
+                # Run the inference with specific CAR type
+                if run_lprnet_inference(img_file, car_type):
                     # Sniper Rule: Match found, log it and break!
                     hit_found = True
                     
@@ -119,11 +145,11 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
             miss = {
                 "timestamp": iso_timestamp,
                 "location": station_folder.name,
-                "reason": "NO SIGNAL — No footage available"
+                "reason": f"Target {target_plate} not detected"
             }
             if socketio:
                 socketio.emit('detection_miss', miss)
-                print(f"[NEXUS] MISS: {station_folder.name} — no CAR image found")
+                print(f"[NEXUS] MISS: {station_folder.name} — no {car_type} image found")
         
         # Simulate neural network processing time between stations
         time.sleep(0.5)
