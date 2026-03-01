@@ -344,6 +344,7 @@ ngrok config add-authtoken YOUR_NGROK_TOKEN
 | 2026-03-01 | Phase 3 complete — evidence_path fixed, sniper logic, empty stations | src/tracker.py, templates/index.html | f97225a |
 | 2026-03-01 | Phase 6 complete — Ngrok setup, start_nexus.sh, /health endpoint | src/app.py, start_nexus.sh | d0057c3 |
 | 2026-03-01 | Phase 4+5 complete — intel_brain.py, /api/intel, /api/rto, 3-pane dashboard, Leaflet map, station coords | src/intel_brain.py, src/app.py, src/tracker.py, templates/index.html | 756667f |
+| 2026-03-01 | Pre-demo fixes — JS errors fixed, full images, AI chat remote, Localtunnel | templates/index.html, start_nexus.sh | 51bab55 |
 
 ---
 
