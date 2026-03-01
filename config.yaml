@@ -1,0 +1,20 @@
+# NEXUS | AUTONOMOUS SPATIAL TRACKING NETWORK
+# Configuration File
+
+# Fuzzy Matching Threshold for License Plate Recognition
+# Range: 0.0 - 1.0 (higher = stricter matching)
+fuzzy_match_threshold: 0.6
+
+# Path to RTO Database JSON File
+rto_database_path: 'rto_database.json'
+
+# SQLite Database Path for Detection Logs
+sqlite_db_path: 'logs/nexus_logs.db'
+
+# Flask Server Configuration
+server_host: '0.0.0.0'
+server_port: 5001
+
+# Additional Configuration
+device_id: 'nexus_station_01'
+log_level: 'INFO'
