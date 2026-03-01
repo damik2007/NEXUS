@@ -199,6 +199,6 @@ def scan_for_target(target_plate, simulate_detection=True, socketio=None, **kwar
                 print(f"[NEXUS] MISS: {station_folder.name} at {station_time.strftime('%H:%M')} — no {car_type} image found")
         
         # Simulate neural network processing time between stations
-        time.sleep(0.5)
+        time.sleep(0.2)
         
     return detections

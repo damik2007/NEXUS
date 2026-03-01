@@ -372,6 +372,61 @@
             font-size: 12px !important;
         }
         .leaflet-popup-tip { background: #0d0d0d !important; }
+
+        @media (max-width: 768px) {
+          #main { display: none !important; }
+          #mobile-nav { display: flex !important; }
+          #mobile-content { display: block !important; }
+        }
+        #mobile-nav {
+          display: none;
+          position: fixed;
+          top: 50px;
+          width: 100%;
+          background: #0d0d0d;
+          border-bottom: 1px solid #ff2244;
+          z-index: 1000;
+        }
+        #mobile-nav button {
+          flex: 1;
+          padding: 12px 0;
+          background: transparent;
+          border: none;
+          color: #666;
+          font-size: 13px;
+          font-family: 'Courier New', monospace;
+          cursor: pointer;
+        }
+        #mobile-nav button.active {
+          color: white;
+          background: #ff2244;
+        }
+        #mobile-content {
+          display: none;
+          margin-top: 100px;
+          padding: 10px;
+        }
+        .mobile-panel { display: none; width: 100%; }
+        .mobile-panel.active { display: block; }
+        .mobile-card {
+          border: 2px solid #ff2244;
+          margin: 8px 0;
+          padding: 8px;
+          background: #0d0d0d;
+        }
+        .mobile-card img {
+          width: 100%;
+          height: 200px;
+          object-fit: contain;
+          background: #000;
+        }
+        .mobile-miss {
+          border: 1px solid #333;
+          margin: 8px 0;
+          padding: 8px;
+          background: #0a0a0a;
+          color: #666;
+        }
     </style>
 </head>
 <body>
@@ -813,6 +868,220 @@ function setControlStatus(msg, isError) {
     el.textContent = msg;
     el.className = isError ? 'error' : '';
 }
+// ── MOBILE CODE — DO NOT EDIT ABOVE THIS ──
+
+var mobileMap = null;
+var mobileMarkers = [];
+
+function switchMobileTab(tabName) {
+  document.querySelectorAll('#mobile-nav button')
+    .forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabName)
+    .classList.add('active');
+  document.querySelectorAll('.mobile-panel')
+    .forEach(p => p.classList.remove('active'));
+  document.getElementById('mobile-' + tabName)
+    .classList.add('active');
+  if (tabName === 'map') {
+    setTimeout(function() {
+      if (mobileMap) mobileMap.invalidateSize();
+    }, 150);
+  }
+}
+
+function initMobileMap() {
+  if (window.innerWidth <= 768) {
+    mobileMap = L.map('mobile-map-box')
+      .setView([17.3850, 78.4867], 11);
+    L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/' +
+      '{z}/{x}/{y}.png'
+    ).addTo(mobileMap);
+  }
+}
+
+socket.on('new_detection', function(data) {
+  if (window.innerWidth > 768) return;
+  
+  // Add to mobile evidence feed
+  var feed = document.getElementById(
+             'mobile-feed');
+  var card = document.createElement('div');
+  card.className = 'mobile-card';
+  card.innerHTML =
+    '<img src="' + data.evidence_path + '">' +
+    '<div style="color:white;font-weight:bold;' +
+    'margin-top:6px">' + data.location + '</div>' +
+    '<div style="color:#00ff88;font-size:12px">' +
+    data.timestamp + '</div>' +
+    '<div style="color:#ff2244">' +
+    data.plate + ' | ' +
+    (data.confidence * 100).toFixed(1) +
+    '% MATCH</div>';
+  feed.prepend(card);
+
+  // Update mobile station count
+  var sc = document.getElementById(
+           'mobile-station-count');
+  if (sc) sc.textContent = 
+    parseInt(sc.textContent || 0) + 1;
+
+  // Add marker to mobile map
+  if (mobileMap && data.lat && data.lng) {
+    var marker = L.circleMarker(
+      [data.lat, data.lng], {
+        color: '#ff2244',
+        fillColor: '#ff2244',
+        fillOpacity: 0.8,
+        radius: 8
+      }
+    ).addTo(mobileMap)
+     .bindPopup(data.location);
+    mobileMarkers.push(marker);
+  }
+});
+
+socket.on('detection_miss', function(data) {
+  if (window.innerWidth > 768) return;
+  var feed = document.getElementById(
+             'mobile-feed');
+  var card = document.createElement('div');
+  card.className = 'mobile-miss';
+  card.innerHTML =
+    '🔍 NO MATCH — ' + data.location +
+    '<div style="font-size:11px">' +
+    'Target not detected</div>';
+  feed.prepend(card);
+});
+
+socket.on('system_reset', function() {
+  if (window.innerWidth > 768) return;
+  document.getElementById('mobile-feed')
+    .innerHTML =
+    '<p style="color:#666">Awaiting scan...</p>';
+  mobileMarkers.forEach(function(m) {
+    mobileMap.removeLayer(m);
+  });
+  mobileMarkers = [];
+  var sc = document.getElementById(
+           'mobile-station-count');
+  if (sc) sc.textContent = '0';
+});
+
+async function sendMobileChat() {
+  var input = document.getElementById(
+              'mobile-chat-input');
+  var q = input.value.trim();
+  if (!q) return;
+  var history = document.getElementById(
+                'mobile-chat-history');
+  history.innerHTML +=
+    '<div style="text-align:right;color:#aaa;' +
+    'padding:4px;margin:2px 0;background:#1a1a1a">'
+    + q + '</div>';
+  input.value = '';
+  var loading = document.createElement('div');
+  loading.id = 'mobile-loading';
+  loading.style.color = '#ff2244';
+  loading.textContent = '⏳ Analyzing...';
+  history.appendChild(loading);
+  history.scrollTop = history.scrollHeight;
+  try {
+    var res = await fetch('/api/intel', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({question: q})
+    });
+    var data = await res.json();
+    document.getElementById('mobile-loading')
+      .remove();
+    history.innerHTML +=
+      '<div style="color:white;background:#1a0a0a;' +
+      'padding:4px;margin:2px 0">[NEXUS AI]: ' +
+      data.answer + '</div>';
+    history.scrollTop = history.scrollHeight;
+  } catch(e) {
+    document.getElementById('mobile-loading')
+      .textContent = 'AI temporarily offline.';
+  }
+}
+
+window.addEventListener('load', initMobileMap);
+// ── END MOBILE CODE ──
 </script>
+
+<div id="mobile-nav">
+  <button onclick="switchMobileTab('evidence')"
+          id="tab-evidence" class="active">
+    📁 EVIDENCE
+  </button>
+  <button onclick="switchMobileTab('map')"
+          id="tab-map">
+    🗺️ MAP
+  </button>
+  <button onclick="switchMobileTab('intel')"
+          id="tab-intel">
+    🎯 INTEL
+  </button>
+</div>
+
+<div id="mobile-content">
+  <div id="mobile-evidence" 
+       class="mobile-panel active">
+    <div id="mobile-feed">
+      <p style="color:#666">
+        Awaiting scan results...
+      </p>
+    </div>
+  </div>
+
+  <div id="mobile-map" class="mobile-panel">
+    <div id="mobile-map-box"
+         style="height:400px;width:100%">
+    </div>
+    <div style="color:#666;padding:8px">
+      STATIONS: 
+      <span id="mobile-station-count">0</span>/20
+    </div>
+  </div>
+
+  <div id="mobile-intel" class="mobile-panel">
+    <div id="mobile-profile"
+         style="color:#666;padding:10px">
+      Enter plate to load profile...
+    </div>
+    <div style="border-top:1px solid #ff2244;
+                padding-top:10px;margin-top:10px">
+      <div style="color:#ff2244;font-weight:bold;
+                  margin-bottom:8px">
+        🧠 NEXUS AI
+      </div>
+      <div id="mobile-chat-history"
+           style="height:180px;overflow-y:auto;
+                  background:#0d0d0d;padding:8px;
+                  margin-bottom:8px">
+      </div>
+      <div style="display:flex;gap:4px">
+        <input id="mobile-chat-input"
+               type="text"
+               placeholder="Ask NEXUS AI..."
+               style="flex:1;padding:8px;
+                      background:#1a1a1a;
+                      border:1px solid #ff2244;
+                      color:white;font-size:14px">
+        <button onclick="sendMobileChat()"
+                style="padding:8px 12px;
+                       background:#ff2244;
+                       color:white;border:none;
+                       font-weight:bold">
+          SEND
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
