@@ -254,7 +254,7 @@ This means images won't display in the dashboard even though detections will app
 |-------|-------------|--------|-------|
 | Phase 1 | Flask Foundation & State Management | ✅ WORKING | Server starts on 0.0.0.0:5001 (verified in server.log) |
 | Phase 2 | SQLite Data Layer | ✅ WORKING | logs/nexus_logs.db exists (28KB), schema initialized |
-| Phase 3 | Async Engine (tracker.py + SocketIO) | ⚠️ PARTIALLY WORKING | Signatures match, but UI field mismatch (image_path vs evidence_path) |
+| Phase 3 | Async Engine (tracker.py + SocketIO) | ✅ COMPLETE | evidence_path fixed, sniper logic verified, empty stations handled |
 | Phase 4 | Llama 3.2 Intel Brain | ⏳ NOT STARTED | intel_brain.py not created yet |
 | Phase 5 | 3-Pane Master Dashboard | ⏳ NOT STARTED | index.html needs full rebuild |
 | Phase 6 | Ngrok Remote Access | ⏳ NOT STARTED | start_nexus.sh not created yet |
@@ -264,13 +264,11 @@ This means images won't display in the dashboard even though detections will app
 
 ## 🐛 BUG LEDGER
 
-### Bug #1 — UI Data Field Mismatch (ACTIVE 🔴)
+### Bug #1 — UI Data Field Mismatch (RESOLVED ✅)
 - **Error:** Detection cards appear but images don't display
-- **Root Cause:** tracker.py sends `image_path`, index.html expects `evidence_path`
-  - tracker.py line 79: `"image_path": web_evidence_path`
-  - index.html line 398: `if (data.evidence_path)`
-- **Fix:** Change tracker.py line 79 from `image_path` to `evidence_path`
-- **Fixed in:** Prompt 1
+- **Root Cause:** tracker.py sent `image_path`, index.html expected `evidence_path`
+- **Fix Applied:** Changed tracker.py hit dictionary key from `image_path` to `evidence_path`
+- **Fixed in:** Prompt 1 — commit f97225a
 
 ### Bug #2 — Infinite Inner Loop / Duplicate Hits (RESOLVED ✅)
 - **Status:** SNIPER RULE already implemented (line 100 in tracker.py: `break` after first match)
@@ -314,7 +312,7 @@ Flask running on Port 5001  →  Ngrok tunnel  →  Public HTTPS URL
 | Prompt | Task | Status | Date | Git Commit Hash |
 |--------|------|--------|------|-----------------|
 | Prompt 0 | Repo Wiki scan → PROJECT.md ground truth | ✅ COMPLETE | 2026-03-01 | 0631314 |
-| Prompt 1 | Git init + tracker.py fix + Phase 3 complete | ⏳ | — | — |
+| Prompt 1 | Git init + tracker.py fix + Phase 3 complete | ✅ COMPLETE | 2026-03-01 | f97225a |
 | Prompt 2 | Ngrok setup + remote access working | ⏳ | — | — |
 | Prompt 3 | Llama brain + 3-pane dashboard (Phase 4+5) | ⏳ | — | — |
 | Prompt 4 | Demo hardening + reset flow + dry run | ⏳ | — | — |
@@ -327,6 +325,7 @@ Flask running on Port 5001  →  Ngrok tunnel  →  Public HTTPS URL
 |------|---------------|---------------|------------|
 | — | PROJECT.md skeleton created | PROJECT.md | — |
 | 2026-03-01 | Repo Wiki scan — ground truth established | PROJECT.md | 0631314 |
+| 2026-03-01 | Phase 3 complete — evidence_path fixed, sniper logic, empty stations | src/tracker.py, templates/index.html | f97225a |
 
 ---
 
